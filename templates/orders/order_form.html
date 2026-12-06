@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} | CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h1 class="h3 mb-0">{{ page_title }}</h1>
+    <a href="{% url 'orders:list' %}" class="btn btn-outline-secondary">К списку</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="bg-white border rounded-2 p-3" id="order-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="row g-3">
+        {% for field in form %}
+            <div class="{% if field.name == 'work_information' or field.name == 'contacts' or field.name == 'comment' %}col-12{% else %}col-12 col-md-6{% endif %}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <div class="form-text">{{ field.help_text }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <div class="col-12 file-dropzone rounded-2 p-3" data-file-dropzone>
+            <label class="form-label" for="attachments">Файлы</label>
+            <input class="form-control" type="file" name="attachments" id="attachments" multiple>
+            <div class="form-text">Перетащите файлы сюда или выберите их через поле выше. Можно выбрать несколько файлов.</div>
+            <ul class="mb-0 mt-2 ps-3" data-file-list></ul>
+        </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        {% if form.instance.pk %}
+            <a href="{{ form.instance.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+        {% else %}
+            <a href="{% url 'orders:list' %}" class="btn btn-outline-secondary">Отмена</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if attachments %}
+    <div class="bg-white border rounded-2 p-3 mt-3">
+        <div class="fw-semibold mb-2">Прикрепленные файлы</div>
+        <ul class="list-group">
+            {% for attachment in attachments %}
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <a href="{{ attachment.file.url }}" target="_blank" rel="noopener">{{ attachment.original_name }}</a>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="text-muted small">
+                            {{ attachment.uploaded_by.get_full_name|default:attachment.uploaded_by.username }},
+                            {{ attachment.uploaded_at|date:"d.m.Y H:i" }}
+                        </span>
+                        <form method="post" action="{% url 'orders:delete_attachment' attachment.pk %}" class="m-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                        </form>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/file_dropzone.js' %}"></script>
+{% endblock %}
